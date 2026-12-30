@@ -160,8 +160,8 @@ function makeSpine(p, ink, print) {
     el("span", { className: "s-text" }, el("b", { className: sizeOf(name) }, name), sub && el("span", { className: "s-sub" }, sub)),
     el("i", {}, p.year));
   // 본문이 길수록 두꺼운 책이 된다.
-  spine.style.setProperty("--w", `${Math.round(58 + Math.min(24, Math.sqrt((texts[p.id] || "").length) / 5))}px`);
-  spine.style.setProperty("--h", `${316 + (h % 3) * 10}px`);
+  spine.style.setProperty("--w", `${Math.round(58 + Math.max(0, Math.min(30, ((texts[p.id] || "").length - 3000) / 80)))}px`);
+  spine.style.setProperty("--h", `${308 + (h % 5) * 8}px`);
   spine.style.setProperty("--cloth", cloth);
   spine.style.setProperty("--foil", foil);
   spine.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") feature(p, ink); });
@@ -183,7 +183,21 @@ function renderShelves() {
     : [el("section", { className: "shelf" }, el("ul", {}, el("li", { className: "none" }, editable
         ? "책장이 비어 있습니다. 정리한 HTML 파일을 이 창에 끌어다 놓으면 첫 책이 꽂힙니다."
         : "아직 꽂힌 책이 없습니다.")))]));
+  leanBooks();
 }
+
+// 세 권 넘게 꽂힌 분야는 마지막 책을 옆 책에 기대어 둔다. 줄이 바뀌어 기댈 책이 없으면 세워 둔다.
+const LEAN = 4;
+function leanBooks() {
+  for (const ul of document.querySelectorAll(".shelf ul")) {
+    const last = ul.lastElementChild;
+    last.classList.remove("lean");
+    if (ul.children.length < 3) continue;
+    last.classList.add("lean");
+    if (last.offsetTop !== last.previousElementSibling.offsetTop) last.classList.remove("lean");
+  }
+}
+addEventListener("resize", leanBooks);
 
 /* ---------- 책 꺼내어 펼치기 ---------- */
 
@@ -205,7 +219,7 @@ $("motion").querySelector("button").addEventListener("click", () => {
   try { localStorage.setItem("shelf-motion", "on"); } catch { /* 이번 방문에만 적용 */ }
   showMotion();
 });
-const pose = (x, y, s, r) => `translate3d(${x}px, ${y}px, 0) scale(${s}) rotateY(${r}deg)`;
+const pose = (x, y, s, r, z = 0) => `translate3d(${x}px, ${y}px, 0) rotate(${z}deg) scale(${s}) rotateY(${r}deg)`;
 
 async function move(node, to, duration) {
   const from = node.style.transform;
@@ -260,7 +274,10 @@ function showPeek(p) {
 
 // 선반에 꽂힌 책등과 정확히 겹치는 자세. 책등의 오른쪽 모서리가 표지의 경첩이다.
 function onShelf(spine) {
+  const lean = spine.parentElement.classList.contains("lean") ? -LEAN : 0;
+  spine.style.rotate = "none"; // 기울기 전 크기를 잰다.
   const r = spine.getBoundingClientRect();
+  spine.style.rotate = "";
   const s = r.height / tome.offsetHeight;
   const copy = spine.cloneNode(true);
   copy.className = spine.className.replace(" out", "");
@@ -268,7 +285,9 @@ function onShelf(spine) {
   copy.style.transform = `scale(${1 / s})`;
   part("spine").style.width = `${r.width / s}px`;
   part("spine").replaceChildren(copy);
-  return pose(r.right, r.top, s, 90);
+  const sin = Math.sin(lean * Math.PI / 180);
+  const cos = Math.cos(lean * Math.PI / 180);
+  return pose(r.left + r.width * cos + r.height * sin, r.bottom + r.width * sin - r.height * cos, s, 90, lean);
 }
 
 async function openBook(p, spine, instant) {
