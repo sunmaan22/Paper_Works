@@ -1,0 +1,13 @@
+{
+ "title": "DiffusionDrive · 흐릿한 길 스무 개를 두 번 다듬기",
+ "authors": "Bencheng Liao, Shaoyu Chen 외 (화중과기대, Horizon Robotics)",
+ "venue": "CVPR",
+ "year": "2025",
+ "link": "https://arxiv.org/abs/2411.15139",
+ "note": "그림을 만드는 데 쓰이던 확산 모델로 주행 경로를 만드는 방법입니다. 아무 잡음이 아니라 사람들이 자주 가는 길 스무 개를 살짝 흐린 상태에서 출발해, 스무 번 걸리던 계산을 두 번으로 줄이면서 서로 다른 길을 여러 개 내놓습니다.",
+ "added": "2026-12-31",
+ "tags": [
+  "자율주행",
+  "엔드투엔드"
+ ]
+}

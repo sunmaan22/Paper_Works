@@ -1,5 +1,89 @@
 [
  {
+  "id": "2026-12-31-vad",
+  "title": "VAD · 칸을 칠하지 않고 화살표로 보는 운전",
+  "authors": "Bo Jiang, Shaoyu Chen 외 (화중과기대, Horizon Robotics)",
+  "venue": "ICCV",
+  "year": "2023",
+  "link": "https://arxiv.org/abs/2303.12077",
+  "note": "도로와 주변 차의 앞날을 빽빽한 격자 지도 대신 몇 개의 화살표로 나타내어 주행 계획을 세우는 방법입니다. 화살표 덕분에 차간 거리, 도로 경계, 차선 방향을 훈련 중에 바로 벌점으로 줄 수 있고, 격자를 그리던 이전 방법보다 빠르게 판단합니다.",
+  "added": "2026-12-31",
+  "tags": [
+   "자율주행",
+   "엔드투엔드"
+  ]
+ },
+ {
+  "id": "2026-12-31-uniad",
+  "title": "UniAD · 모든 일을 계획 하나에 맞추기",
+  "authors": "Yihan Hu, Jiazhi Yang 외 (OpenDriveLab)",
+  "venue": "CVPR",
+  "year": "2023",
+  "link": "https://arxiv.org/abs/2212.10156",
+  "note": "물체 추적, 지도 그리기, 움직임 예측, 점유 예측, 주행 계획을 신경망 하나에 담고, 앞의 네 가지 일이 모두 마지막 계획을 돕도록 설계한 자율주행 방법입니다. 일마다 머리만 따로 단 방식보다 계획 오차와 충돌률이 모두 낮았습니다.",
+  "added": "2026-12-31",
+  "tags": [
+   "자율주행",
+   "엔드투엔드"
+  ]
+ },
+ {
+  "id": "2026-12-31-transfuser-lidar",
+  "title": "TransFuser · 카메라와 LiDAR가 서로 묻는 운전",
+  "authors": "Kashyap Chitta, Aditya Prakash 외 (튀빙겐대, 막스플랑크연구소)",
+  "venue": "arXiv 2205.15997",
+  "year": "2022",
+  "link": "https://arxiv.org/abs/2205.15997",
+  "note": "색을 아는 카메라와 거리를 아는 LiDAR를 어떻게 합쳐야 안전하게 운전할까요? 가까운 점끼리만 짝짓지 않고, 두 센서의 모든 조각이 어텐션으로 서로 묻게 해 멀리 있는 신호와 눈앞의 차를 함께 살핍니다. 복잡한 시뮬레이터 도로에서 km당 충돌을 약 48% 줄였습니다.",
+  "added": "2026-12-31",
+  "tags": [
+   "자율주행",
+   "엔드투엔드"
+  ]
+ },
+ {
+  "id": "2026-12-31-pilotnet",
+  "title": "PilotNet · 사람의 핸들만 보고 배운 운전",
+  "authors": "Mariusz Bojarski 외 (NVIDIA)",
+  "venue": "arXiv 1604.07316",
+  "year": "2016",
+  "link": "https://arxiv.org/abs/1604.07316",
+  "note": "차선 찾기, 경로 짜기, 핸들 계산을 따로 만들지 않고, 앞 카메라 화면에서 핸들 값까지를 신경망 하나로 잇는 방법입니다. 사람이 운전한 72시간 분량의 영상과 핸들 기록만으로 배웠고, 실제 도로에서 약 98%의 시간을 스스로 조향했습니다.",
+  "added": "2026-12-31",
+  "tags": [
+   "자율주행",
+   "엔드투엔드"
+  ]
+ },
+ {
+  "id": "2026-12-31-ego-status",
+  "title": "Ego Status · 눈을 가려도 합격하는 시험",
+  "authors": "Zhiqi Li, Zhiding Yu 외 (난징대, NVIDIA)",
+  "venue": "CVPR",
+  "year": "2024",
+  "link": "https://arxiv.org/abs/2312.03031",
+  "note": "많이 쓰이는 자율주행 계획 시험에서, 카메라를 보지 않고 자기 속도만 아는 모델도 최신 모델과 비슷한 점수를 받는다는 사실을 파헤친 논문입니다. 시험 문제가 대부분 직진이라는 점, 채점 기준이 도로 이탈을 놓친다는 점을 실험으로 보여 줍니다.",
+  "added": "2026-12-31",
+  "tags": [
+   "자율주행",
+   "엔드투엔드"
+  ]
+ },
+ {
+  "id": "2026-12-31-diffusiondrive",
+  "title": "DiffusionDrive · 흐릿한 길 스무 개를 두 번 다듬기",
+  "authors": "Bencheng Liao, Shaoyu Chen 외 (화중과기대, Horizon Robotics)",
+  "venue": "CVPR",
+  "year": "2025",
+  "link": "https://arxiv.org/abs/2411.15139",
+  "note": "그림을 만드는 데 쓰이던 확산 모델로 주행 경로를 만드는 방법입니다. 아무 잡음이 아니라 사람들이 자주 가는 길 스무 개를 살짝 흐린 상태에서 출발해, 스무 번 걸리던 계산을 두 번으로 줄이면서 서로 다른 길을 여러 개 내놓습니다.",
+  "added": "2026-12-31",
+  "tags": [
+   "자율주행",
+   "엔드투엔드"
+  ]
+ },
+ {
   "id": "2026-12-30-sqil-4",
   "title": "SQIL · 위험한 순간을 더 연습하는 4비트 운전",
   "authors": "Seongmin Park, Hyungmin Kim 외 (한양대, 현대자동차)",
