@@ -175,8 +175,8 @@ dialog footer span { flex: 1; }
 }
 #reader::backdrop { background: rgb(223 228 226 / .9); }
 #tome { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform-style: preserve-3d; }
-.t-back, .t-page, .t-cover, .t-front, .t-inside { position: absolute; inset: 0; }
-.t-page, .t-inside { overflow-y: auto; }
+.t-back, .t-page, .t-leaf, .t-recto, .t-verso, .t-cover, .t-front, .t-inside { position: absolute; inset: 0; }
+.t-page, .t-recto, .t-verso, .t-inside { overflow-y: auto; }
 /* 뒤표지 판 위에 종이 묶음이 조금 작게 놓이고, 오른쪽과 아래로 낱장 끝이 보인다. */
 .t-back { background: var(--grain), var(--cloth); border-radius: 0 4px 4px 0; box-shadow: inset -1px -1px rgb(0 0 0 / .25), 0 26px 48px -14px rgb(29 39 37 / .5); }
 .t-page {
@@ -184,7 +184,11 @@ dialog footer span { flex: 1; }
   background: linear-gradient(90deg, rgb(29 39 37 / .3), rgb(29 39 37 / .1) 14px, rgb(29 39 37 / .03) 34px, transparent 60px), #fdfcf8;
   box-shadow: 1px 1px #cbc6b8, 3px 2px #faf8f1, 4px 3px #cbc6b8, 6px 4px #faf8f1, 7px 5px #cbc6b8, 9px 6px #faf8f1, 10px 7px #bdb8a9, 13px 9px 4px rgb(0 0 0 / .3);
 }
-.t-cover { transform-origin: 0 0; transform-style: preserve-3d; }
+/* 소개와 노트 사이에서 넘어가는 낱장. 앞면은 오른쪽, 뒷면은 왼쪽에 놓인다. */
+.t-leaf { inset: 8px 18px 14px 0; transform-origin: 0 0; transform-style: preserve-3d; }
+.t-recto, .t-verso { backface-visibility: hidden; background: linear-gradient(90deg, rgb(29 39 37 / .3), rgb(29 39 37 / .1) 14px, rgb(29 39 37 / .03) 34px, transparent 60px), #fdfcf8; border-radius: 0 2px 2px 0; }
+.t-verso { transform: rotateY(180deg); border-radius: 2px 0 0 2px; background: linear-gradient(270deg, rgb(29 39 37 / .3), rgb(29 39 37 / .1) 14px, rgb(29 39 37 / .03) 34px, transparent 60px), #fdfcf8; box-shadow: -1px 1px #cbc6b8; }
+.t-cover { transform-origin: 0 0; transform: translateZ(1px); transform-style: preserve-3d; }
 .t-front, .t-inside { display: flex; flex-direction: column; padding: 40px 36px; backface-visibility: hidden; background: var(--grain), var(--cloth); color: var(--foil); }
 /* 앞표지: 책등 쪽에 접히는 홈이 있고 판 가장자리가 빛을 받는다. */
 .t-front {
@@ -218,9 +222,69 @@ dialog footer span { flex: 1; }
 /* 사진이 실린 면도 가운데로 갈수록 말려 들어간다. */
 .peek::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .45), rgb(0 0 0 / .14) 14px, transparent 54px); }
 .peek iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; border: 0; transform-origin: 0 0; pointer-events: none; }
-.t-page dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 24px; margin: 0; padding: 28px 36px; font-size: 15px; }
-.t-page dt { color: var(--muted); }
-.t-page dd { margin: 0; }
+.t-recto dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 24px; margin: 0; padding: 28px 36px; font-size: 15px; }
+.t-recto dt { color: var(--muted); }
+.t-recto dd { margin: 0; }
+
+/* 책갈피 끈 */
+.spine.noted::after, #tome.noted .t-back::after {
+  content: ""; position: absolute; top: 100%; left: 50%; width: 12px; height: 38px; margin-left: -6px;
+  background: linear-gradient(rgb(0 0 0 / .35), transparent 8px), color-mix(in srgb, var(--ink-now), #000 18%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 5px), 0 100%);
+}
+.spine.asking::after, #tome.asking .t-back::after { background: linear-gradient(rgb(0 0 0 / .35), transparent 8px), #efb71d; }
+#tome.noted .t-back::after { left: 14px; }
+.t-spine .spine::after { content: none; }
+#feature .asks { margin-top: 10px; font-weight: 650; }
+
+/* ---------- 내 노트 ---------- */
+.n-title { display: block; margin: 0; font: 600 22px/30px var(--display); letter-spacing: -.02em; color: var(--ink); }
+.n-essay { display: flex; flex-direction: column; min-height: 0; }
+/* 글줄에 맞춰 옅은 괘선을 긋는다. */
+.n-essay textarea {
+  flex: 1; min-height: 120px; margin-top: 4px; padding: 0; border: 0; resize: none; line-height: 30px;
+  background: linear-gradient(transparent 29px, #dcd8cb 0) 0 0 / 100% 30px local;
+}
+.n-questions { margin: 8px 0 4px; padding: 0; list-style: none; }
+.n-questions li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 0 12px; align-items: start; padding: 10px 0; border-bottom: 1px solid #dcd8cb; }
+.n-questions input { width: 18px; min-height: 18px; height: 18px; margin: 4px 0 0; accent-color: var(--ink); cursor: pointer; }
+.n-questions textarea { display: block; min-height: 26px; padding: 0; border: 0; resize: none; overflow: hidden; background: none; line-height: 26px; }
+.n-q { font-weight: 600; }
+.n-questions .n-a { font-size: 15px; }
+.n-questions .done .n-q { color: var(--muted); font-weight: 400; }
+.n-questions button { min-height: 26px; font-size: 13px; color: var(--muted); }
+.n-essay textarea:focus, .n-questions textarea:focus { outline: 0; }
+.n-questions li:focus-within { border-bottom-color: var(--ink); }
+.n-essay:focus-within .n-title { text-decoration: underline 1px; text-underline-offset: .3em; }
+.n-add, .n-state button, .to-intro { color: var(--ink); text-decoration-color: currentColor; }
+.n-state { min-height: 24px; margin: 0; color: var(--muted); font-size: 14px; }
+.n-state button { min-height: 24px; }
+
+.t-verso { display: flex; flex-direction: column; gap: 22px; padding: 32px 44px 20px 32px; }
+.t-verso .n-thought { flex: 1.7; }
+.t-verso .n-opinion { flex: 1; }
+.t-verso .to-intro { align-self: flex-start; }
+.t-page { display: flex; flex-direction: column; padding: 32px 32px 20px 44px; }
+.t-page .n-asks { flex: 1; }
+.t-page .n-state { padding-top: 12px; }
+.n-stack { display: grid; gap: 22px; padding: 8px 22px 28px; }
+.n-stack h3 { margin: 0; }
+.n-stack > h3 { font: 600 26px/1.3 var(--display); }
+.n-stack .n-title { font-size: 19px; }
+.n-stack .n-state { margin-top: -20px; }
+
+/* ---------- 읽기 화면 ---------- */
+.reading { display: flex; height: 100dvh; overflow: hidden; }
+#paper { flex: 1; min-width: 0; height: 100%; border: 0; background: var(--wall); }
+/* 책등처럼 선 손잡이 */
+#edge { display: flex; flex-direction: column; justify-content: space-between; width: 44px; padding: 20px 0; background: var(--grain), var(--ink-now, var(--ink)); color: #fff; }
+#edge > * { display: flex; align-items: center; width: 44px; min-height: 80px; justify-content: center; writing-mode: vertical-rl; text-decoration: none; font-weight: 600; letter-spacing: .02em; }
+#edge > :hover { text-decoration: underline 1px; }
+#edge :focus-visible { outline-color: #fff; outline-offset: -5px; }
+#side { display: flex; flex-direction: column; gap: 26px; width: min(380px, 38vw); padding: 24px 26px; overflow-y: auto; background: #fdfcf8; }
+#side .n-essay { flex: none; }
+#side .n-essay textarea { flex: none; min-height: 180px; field-sizing: content; }
+#side .n-state { margin-bottom: -18px; }
 
 @media (max-width: 1000px) {
   .paper { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
@@ -238,11 +302,17 @@ dialog footer span { flex: 1; }
   .paper .by { grid-column: 1; }
   .grid label.half, .grid label.third { grid-column: span 6; }
   /* 휴대폰에서는 표지 안쪽 없이 오른쪽 면에 모두 담는다. */
-  #reader .t-page h2 { margin: 26px 22px 0; font-size: 40px; }
-  #reader .t-page h2.long { font-size: 26px; }
-  #reader .t-page .note { margin: 0 22px; padding-top: 18px; }
-  #reader .t-page .acts { padding: 18px 22px 24px; }
-  #reader .t-page .go { background: var(--ink); color: var(--paper); }
-  .t-page dl { padding: 22px; }
+  #reader .t-recto h2 { margin: 26px 22px 0; font-size: 40px; }
+  #reader .t-recto h2.long { font-size: 26px; }
+  #reader .t-recto .note { margin: 0 22px; padding-top: 18px; }
+  #reader .t-recto .acts { padding: 18px 22px 24px; }
+  #reader .t-recto .go { background: var(--ink); color: var(--paper); }
+  .t-recto dl { padding: 22px; }
+}
+@media (max-width: 760px) {
+  .reading { flex-direction: column; }
+  #edge { flex-direction: row; width: auto; padding: 0 16px; order: 3; }
+  #edge > * { writing-mode: horizontal-tb; width: auto; min-height: 48px; }
+  #side { position: fixed; inset: auto 0 48px; width: auto; height: 64dvh; padding: 20px; box-shadow: 0 -12px 32px rgb(29 39 37 / .35); }
 }
 @media (prefers-reduced-motion: reduce) { html:not(.motion) .spine { transition: none; } }

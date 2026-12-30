@@ -1,16 +1,5 @@
 const $ = (id) => document.getElementById(id);
 
-// 문자열은 항상 텍스트로 넣어 제목 등에 든 HTML이 실행되지 않게 한다.
-function el(tag, props = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (key in node) node[key] = value;
-    else node.setAttribute(key, value);
-  }
-  node.append(...children.filter((c) => c != null && c !== ""));
-  return node;
-}
-
 const params = new URLSearchParams(location.search);
 let papers = [];
 let texts = {};
@@ -25,7 +14,7 @@ async function load() {
     if (!r.ok) throw new Error(`${url}: ${r.status}`);
     return r.json();
   });
-  [papers, texts] = await Promise.all([get("papers.json"), get("search.json")]);
+  [papers, texts] = await Promise.all([get("papers.json"), get("search.json"), loadNotes()]);
   if (activeTag && !papers.some((p) => p.tags.includes(activeTag))) activeTag = "";
   render();
 }
@@ -50,6 +39,10 @@ function published(p) {
 function words() {
   return query.toLowerCase().split(/\s+/).filter(Boolean);
 }
+
+// 내 노트가 있으면 옆에 노트를 쓸 수 있는 읽기 화면으로 연다.
+const readHref = (p) => (notes ? `read.html?id=${p.id}` : `papers/${p.id}/index.html`);
+const bodyText = (p) => [noteText(p.id), texts[p.id]].filter(Boolean).join(" ");
 
 function metaText(p) {
   return [p.title, p.authors, p.venue, p.year, p.note, ...p.tags].join(" ").toLowerCase();
@@ -81,7 +74,7 @@ function snippet(p, terms) {
   const meta = metaText(p);
   const term = terms.find((t) => !meta.includes(t));
   if (!term) return null;
-  const text = texts[p.id] || "";
+  const text = bodyText(p);
   const at = text.toLowerCase().indexOf(term);
   const from = Math.max(0, at - 50);
   const to = at + term.length + 90;
@@ -121,21 +114,14 @@ function render() {
 
 /* ---------- 책장 ---------- */
 
-// 분야마다 잉크 한 색을 정하고, 책마다 바탕만 세 가지(잉크, 옅은 색지, 흰 종이)로 바꿔 인쇄한다.
-const INKS = ["#c03a22", "#12614a", "#2846a8", "#7a2e5c", "#7a5200", "#0e5f73", "#45484a"];
+// 책마다 바탕만 세 가지(잉크, 옅은 색지, 흰 종이)로 바꿔 인쇄한다.
 const PRINTS = [
   (ink) => [ink, "#fff"],
   (ink) => [`color-mix(in srgb, ${ink} 24%, #fff)`, `color-mix(in srgb, ${ink}, #000 28%)`],
   (ink) => ["#fcfdfc", ink],
 ];
-const NO_TAG = "분류 없음";
-const shelfOf = (p) => p.tags[0] || NO_TAG;
 
-// 색은 먼저 생긴 분류부터 정해서, 논문이 늘어도 바뀌지 않게 한다.
-function inkOf(name) {
-  const born = [...new Set([...papers].reverse().map(shelfOf))];
-  return INKS[born.indexOf(name) % INKS.length];
-}
+const inkOf = (name) => inkIn(papers, name);
 
 function hash(text) {
   let h = 2166136261;
@@ -149,7 +135,8 @@ function feature(p, ink) {
   $("feature").style.setProperty("--ink-now", ink);
   $("feature").replaceChildren(
     el("p", { className: `name ${sizeOf(name)}` }, name),
-    el("div", { className: "about" }, sub && el("p", { className: "sub" }, sub), el("p", {}, p.note)));
+    el("div", { className: "about" }, sub && el("p", { className: "sub" }, sub), el("p", {}, p.note),
+      openQuestions(p.id) ? el("p", { className: "asks" }, `안 풀린 의문 ${openQuestions(p.id)}개`) : null));
 }
 
 function makeSpine(p, ink, print) {
@@ -164,11 +151,23 @@ function makeSpine(p, ink, print) {
   spine.style.setProperty("--h", `${308 + (h % 5) * 8}px`);
   spine.style.setProperty("--cloth", cloth);
   spine.style.setProperty("--foil", foil);
+  spine.style.setProperty("--ink-now", ink);
   spine.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") feature(p, ink); });
   spine.addEventListener("focus", () => feature(p, ink));
   spine.addEventListener("click", () => openBook(p, spine));
   spine.dataset.id = p.id;
+  markSpine(spine, p);
   return spine;
+}
+
+// 노트를 쓴 책에는 책갈피 끈이 보이고, 안 풀린 의문이 있으면 끈이 노랗다.
+function markSpine(node, p) {
+  node.classList.toggle("noted", !!noteText(p.id));
+  node.classList.toggle("asking", openQuestions(p.id) > 0);
+  if (node !== tome) {
+    const left = openQuestions(p.id);
+    node.setAttribute("aria-label", `${p.title} 펼치기${left ? `, 안 풀린 의문 ${left}개` : noteText(p.id) ? ", 노트 있음" : ""}`);
+  }
 }
 
 function renderShelves() {
@@ -241,12 +240,13 @@ function fillBook({ p, spine }) {
   const { narrow, w, h } = bookSize();
   tome.style.width = `${w}px`;
   tome.style.height = `${h}px`;
-  for (const name of ["--cloth", "--foil"]) tome.style.setProperty(name, spine.style.getPropertyValue(name));
-  const href = `papers/${p.id}/index.html`;
+  for (const name of ["--cloth", "--foil", "--ink-now"]) tome.style.setProperty(name, spine.style.getPropertyValue(name));
+  const href = readHref(p);
   const [name, sub] = splitTitle(p.title);
   part("front").replaceChildren(el("b", { className: sizeOf(name) }, name), el("span", {}, sub), el("small", {}, published(p)));
   const acts = el("div", { className: "acts" },
     el("a", { className: "go", href }, "읽기"),
+    notes && !narrow ? el("button", { type: "button", className: "to-note", onclick: () => turnLeaf(true) }, "내 노트") : null,
     editable ? el("button", { type: "button", onclick: async () => { await closeBook(); openEdit(p); } }, "수정") : null,
     el("button", { type: "button", onclick: closeBook }, "덮기"));
   const intro = [
@@ -260,7 +260,37 @@ function fillBook({ p, spine }) {
       ...fact("정리한 날", p.added.replaceAll("-", ". ")),
       ...fact("원문", p.link && el("a", { href: p.link, target: "_blank", rel: "noopener" }, p.link.replace(/^https?:\/\//, ""))))];
   part("inside").replaceChildren(...(narrow ? [] : intro));
-  part("page").replaceChildren(...(narrow ? intro : []), ...rest);
+  part("recto").replaceChildren(...(narrow ? intro : []), ...rest);
+  part("verso").replaceChildren();
+  part("page").replaceChildren();
+  if (notes) {
+    const { thought, opinion, questions, state } = noteParts(p.id);
+    if (narrow) part("recto").append(el("div", { className: "n-stack" }, el("h3", {}, "내 노트"), state, thought, questions, opinion));
+    else {
+      part("verso").append(thought, opinion, el("button", { type: "button", className: "to-intro", onclick: () => turnLeaf(false) }, "소개로 넘기기"));
+      part("page").append(questions, state);
+    }
+  }
+  markSpine(tome, p);
+  setLeaf(turned && !!notes && !narrow);
+}
+
+// 소개 면과 노트 면 사이의 낱장. 보이지 않는 면에는 초점이 가지 않게 한다.
+let turned = false;
+const leafPose = (on) => `rotateY(${on ? -180 : 0}deg) translateZ(.5px)`;
+function setLeaf(on) {
+  turned = on;
+  part("leaf").style.transform = leafPose(on);
+  part("inside").inert = part("recto").inert = on;
+  part("verso").inert = part("page").inert = !on;
+}
+async function turnLeaf(on) {
+  if (!book || turning || turned === on || !notes || bookSize().narrow) return;
+  turning = true;
+  await move(part("leaf"), leafPose(on), 700);
+  setLeaf(on);
+  turning = false;
+  (on ? part("verso").querySelector("textarea") : part("inside").querySelector(".to-note")).focus({ preventScroll: true });
 }
 
 // 논문의 실제 첫 화면을 줄여서 보여 준다. 넘기는 동작이 끊기지 않게 다 펼친 뒤 불러온다.
@@ -294,14 +324,16 @@ async function openBook(p, spine, instant) {
   if (book || turning) return;
   turning = true;
   book = { p, spine };
+  turned = false;
   $("reader").showModal();
   fillBook(book);
   const { y, closedX, openX } = bookSize();
-  part("cover").style.transform = "rotateY(0deg)";
+  if (drafts.has(p.id)) saveNote(p.id); // 지난번에 저장하지 못한 글
+  part("cover").style.transform = "rotateY(0deg) translateZ(1px)";
   tome.style.transform = onShelf(spine);
   spine.classList.add("out");
   await move(tome, pose(closedX, y, 1, 0), instant ? 0 : 650);
-  await Promise.all([move(tome, pose(openX, y, 1, 0), instant ? 0 : 800), move(part("cover"), "rotateY(-180deg)", instant ? 0 : 800)]);
+  await Promise.all([move(tome, pose(openX, y, 1, 0), instant ? 0 : 800), move(part("cover"), "rotateY(-180deg) translateZ(1px)", instant ? 0 : 800)]);
   history.replaceState(null, "", `#${p.id}`);
   tome.querySelector(".go").focus({ preventScroll: true });
   showPeek(p);
@@ -310,11 +342,14 @@ async function openBook(p, spine, instant) {
 
 async function closeBook() {
   if (!book || turning) return;
+  if (turned) await turnLeaf(false);
   turning = true;
-  const { spine } = book;
+  const { p, spine } = book;
+  if (drafts.has(p.id)) saveNote(p.id);
+  markSpine(spine, p);
   const { y, closedX } = bookSize();
   tome.querySelector(".peek").replaceChildren();
-  await Promise.all([move(tome, pose(closedX, y, 1, 0), 600), move(part("cover"), "rotateY(0deg)", 600)]);
+  await Promise.all([move(tome, pose(closedX, y, 1, 0), 600), move(part("cover"), "rotateY(0deg) translateZ(1px)", 600)]);
   await move(tome, onShelf(spine), 500);
   spine.classList.remove("out");
   $("reader").close();
@@ -326,8 +361,29 @@ async function closeBook() {
 
 $("reader").addEventListener("cancel", (e) => { e.preventDefault(); closeBook(); });
 $("reader").addEventListener("click", (e) => { if (e.target === $("reader")) closeBook(); });
+addEventListener("keydown", (e) => {
+  if (!book || e.target.matches("textarea, input") || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === "ArrowRight") turnLeaf(true);
+  if (e.key === "ArrowLeft") turnLeaf(false);
+});
+document.addEventListener("notesaved", ({ detail: id }) => {
+  const p = papers.find((x) => x.id === id);
+  if (book?.p === p) markSpine(tome, p);
+  for (const spine of document.querySelectorAll("#shelves .spine")) if (spine.dataset.id === id) markSpine(spine, p);
+});
+document.addEventListener("notereplaced", () => { if (book) { fillBook(book); showPeek(book.p); } });
+// 읽기 화면에서 쓴 노트가 뒤로 가기로 돌아왔을 때도 보이게 한다.
+addEventListener("pageshow", async (e) => {
+  if (!e.persisted || !notes) return;
+  await loadNotes();
+  if (book) { fillBook(book); showPeek(book.p); } else render();
+});
+let lastWidth = innerWidth;
 addEventListener("resize", () => {
   if (!book || turning) return;
+  // 휴대폰에서 자판이 올라와 높이만 바뀐 경우에는 쓰던 글을 건드리지 않는다.
+  if (lastWidth === innerWidth && document.activeElement.matches("textarea")) return;
+  lastWidth = innerWidth;
   fillBook(book);
   const { y, openX } = bookSize();
   tome.style.transform = pose(openX, y, 1, 0);
@@ -348,7 +404,7 @@ function renderList() {
   const terms = words();
   const shown = papers.filter((p) => {
     if (activeTag && !p.tags.includes(activeTag)) return false;
-    const all = `${metaText(p)} ${terms.length ? (texts[p.id] || "").toLowerCase() : ""}`;
+    const all = `${metaText(p)} ${terms.length ? bodyText(p).toLowerCase() : ""}`;
     return terms.every((t) => all.includes(t));
   });
 
@@ -380,7 +436,7 @@ function renderList() {
     }
     const [name, sub] = splitTitle(p.title);
     const row = el("article", { className: "paper" },
-      el("h3", {}, el("a", { href: `papers/${p.id}/index.html` },
+      el("h3", {}, el("a", { href: readHref(p) },
         ...highlight(name, terms), sub && el("span", {}, ...highlight(sub, terms)))),
       el("div", { className: "body" },
         p.note && el("p", {}, ...highlight(p.note, terms)),
