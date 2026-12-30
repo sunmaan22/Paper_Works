@@ -4,6 +4,7 @@ site/papers/<id>/index.html  올린 HTML 원본 (수정하지 않음)
 site/papers/<id>/meta.json   제목, 태그 등
 site/papers.json, search.json  위 내용으로 자동 생성되는 목록과 본문 검색용 데이터
 trash/                       사이트에서 삭제한 논문
+notes/<id>.json              내 노트. 배포할 site 폴더 밖에 두어 공개되지 않게 한다.
 """
 import base64
 import datetime
@@ -22,6 +23,7 @@ ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "site"
 PAPERS = SITE / "papers"
 TRASH = ROOT / "trash"
+NOTES = ROOT / "notes"
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8321
 MAX_BODY = 200 * 1024 * 1024
 LOCK = threading.Lock()
@@ -107,6 +109,46 @@ def clean_meta(meta):
     return out
 
 
+def clean_note(note):
+    def text(value):
+        if not isinstance(value, str) or len(value) > 200_000:
+            raise ValueError("노트 형식이 올바르지 않거나 너무 깁니다.")
+        return value
+    questions = note.get("questions", [])
+    if not isinstance(questions, list) or not all(isinstance(q, dict) for q in questions):
+        raise ValueError("노트 형식이 올바르지 않습니다.")
+    return {
+        "thought": text(note.get("thought", "")), "opinion": text(note.get("opinion", "")),
+        "questions": [{"text": text(q.get("text", "")), "answer": text(q.get("answer", "")), "done": q.get("done") is True}
+                      for q in questions if (str(q.get("text", "")) + str(q.get("answer", ""))).strip()],
+    }
+
+
+def read_note(path):
+    if not path.is_file():
+        return {"rev": 0, **clean_note({})}
+    try:
+        note = json.loads(path.read_text(encoding="utf-8-sig"))
+        return {"rev": int(note["rev"]), **clean_note(note)}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        # 읽지 못하는 노트를 빈 노트로 여기고 덮어쓰지 않는다.
+        raise ValueError(f"노트 파일을 읽지 못했습니다: notes/{path.name}") from None
+
+
+def all_notes():
+    notes = {}
+    for path in NOTES.glob("*.json"):
+        try:
+            notes[path.stem] = read_note(path)
+        except (OSError, ValueError) as error:
+            print(f"[건너뜀] {error}")
+    return notes
+
+
+class Conflict(Exception):
+    pass
+
+
 def new_folder(meta):
     slug = re.sub(r"[^a-z0-9]+", "-", meta["title"].lower()).strip("-")[:60].strip("-")
     base = f"{meta['added']}-{slug or 'paper'}"
@@ -153,7 +195,17 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/api/status":
             return self.reply(200, {"app": "paper-archive"})
+        if self.path == "/api/notes":
+            if not self.is_local():
+                return self.reply(403, {"error": "허용되지 않은 요청입니다."})
+            with LOCK:
+                notes = all_notes()
+            return self.reply(200, notes)
         super().do_GET()
+
+    def is_local(self):
+        host, origin = self.headers.get("Host"), self.headers.get("Origin")
+        return host in {f"localhost:{PORT}", f"127.0.0.1:{PORT}"} and (not origin or origin == f"http://{host}")
 
     def do_POST(self):
         self.change()
@@ -166,9 +218,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def change(self):
         # 다른 웹사이트가 브라우저를 통해 이 서버에 쓰지 못하게 한다.
-        hosts = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
-        host, origin = self.headers.get("Host"), self.headers.get("Origin")
-        if host not in hosts or (origin and origin != f"http://{host}"):
+        if not self.is_local():
             self.close_connection = True
             return self.reply(403, {"error": "허용되지 않은 요청입니다."})
         try:
@@ -182,6 +232,8 @@ class Handler(SimpleHTTPRequestHandler):
             with LOCK:
                 result = self.apply(data)
             self.reply(200, result)
+        except Conflict as error:
+            self.reply(409, {"error": "다른 창에서 이 노트를 고쳤습니다.", "note": error.args[0]})
         except LookupError:
             self.reply(404, {"error": "논문을 찾을 수 없습니다."})
         except ValueError as error:
@@ -189,7 +241,22 @@ class Handler(SimpleHTTPRequestHandler):
         except OSError as error:
             self.reply(500, {"error": f"파일을 저장하지 못했습니다: {error}"})
 
+    def save_note(self, name, data):
+        if self.command != "PUT" or not (PAPERS / name / "meta.json").is_file():
+            raise LookupError
+        path = NOTES / f"{name}.json"
+        now, note = read_note(path), clean_note(data)
+        # 다른 창에서 먼저 저장한 글을 모르고 덮어쓰지 않게 한다.
+        if data.get("rev") != now["rev"]:
+            raise Conflict(now)
+        note = {"rev": now["rev"] + 1, **note}
+        NOTES.mkdir(exist_ok=True)
+        write_json(path, note)
+        return {"rev": note["rev"]}
+
     def apply(self, data):
+        if match := re.fullmatch(r"/api/notes/([0-9A-Za-z-]+)", self.path):
+            return self.save_note(match[1], data)
         if self.command == "POST" and self.path == "/api/papers":
             meta, raw = clean_meta(data.get("meta")), decode_html(data.get("html"))
             folder = new_folder(meta)
