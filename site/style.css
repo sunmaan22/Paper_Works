@@ -9,7 +9,9 @@
   --mark: #ffe27a;
   --danger: #a92a17;
   --display: "Hahmlet Variable", "Noto Serif KR", "Batang", serif;
-  --tier: 370px;
+  --tier: 386px;
+  /* 표지 천의 결. 색은 바꾸지 않고 밝기만 아주 조금 흔든다. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.35 1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0 0 0 -.075'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23a)'/%3E%3C/svg%3E");
   --gutter: clamp(16px, 3.6vw, 56px);
 }
 
@@ -60,23 +62,41 @@ input, textarea { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px 
 .shelf { display: flex; flex-direction: column-reverse; justify-content: flex-end; flex: 1 1 auto; max-width: 100%; }
 .shelf h2 { margin: 12px 0 0; font-size: 15px; line-height: 1.5; font-weight: 650; }
 .shelf h2 small { margin-left: 8px; color: var(--muted); font-size: inherit; font-weight: 400; }
-/* 줄이 바뀌면 흰 철제 선반과 그 그림자도 한 층씩 반복된다. */
+/* 살짝 위에서 내려다본 선반: 윗면, 앞면, 벽에 지는 그림자. 줄이 바뀌면 한 층씩 반복된다. */
 .shelf ul {
   display: flex; flex-wrap: wrap; margin: 0; padding: 0 28px 0 0; list-style: none;
-  background: repeating-linear-gradient(transparent 0 calc(var(--tier) - 18px), var(--paper) 0 calc(var(--tier) - 11px), #aab4b1 0 calc(var(--tier) - 10px), rgb(29 39 37 / .16) 0, transparent var(--tier));
+  background: repeating-linear-gradient(transparent 0 calc(var(--tier) - 34px), #eef1f0 0, #f7f9f8 calc(var(--tier) - 21px), #fff 0 calc(var(--tier) - 12px), #a3aeab 0 calc(var(--tier) - 11px), rgb(29 39 37 / .2) 0, transparent var(--tier));
 }
-.shelf li { display: flex; align-items: flex-end; height: var(--tier); padding-bottom: 18px; }
+.shelf li { position: relative; display: flex; align-items: flex-end; height: var(--tier); padding-bottom: 26px; }
+/* 책이 선반 윗면에 닿는 곳의 그림자 */
+.shelf li:not(.none)::after { content: ""; position: absolute; inset: auto 0 21px; height: 5px; background: linear-gradient(rgb(29 39 37 / .3), transparent); }
+.shelf li.lean::after { mask: linear-gradient(90deg, #000, transparent); }
+.shelf li.lean { margin-left: calc(var(--lean-gap) - 1px); --lean-gap: 23px; }
+.shelf li.lean .spine { rotate: -4deg; transform-origin: 0 100%; }
 .shelf .none { align-items: center; color: var(--muted); }
 
 .spine {
-  display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 10px;
-  width: var(--w); height: var(--h); padding: 18px 0 14px; border-radius: 1px;
-  background: var(--cloth); color: var(--foil); white-space: normal; text-decoration: none;
-  box-shadow: inset 1px 0 rgb(255 255 255 / .22), inset -1px 0 rgb(0 0 0 / .2);
-  transition: transform .22s cubic-bezier(.2, .7, .2, 1);
+  position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 10px;
+  width: var(--w); height: var(--h); padding: 20px 0 16px; border-radius: 2px 2px 1px 1px;
+  /* 둥글게 말린 책등의 양 끝과, 표지가 접히는 홈 */
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / .26), rgb(0 0 0 / .05) 3px, rgb(255 255 255 / .2) 5px, transparent 9px, transparent calc(100% - 12px), rgb(0 0 0 / .07) calc(100% - 6px), rgb(0 0 0 / .3)),
+    linear-gradient(rgb(255 255 255 / .35), transparent 2px, transparent calc(100% - 3px), rgb(0 0 0 / .2)),
+    var(--grain), var(--cloth);
+  color: var(--foil); white-space: normal; text-decoration: none;
+  transition: translate .22s cubic-bezier(.2, .7, .2, 1);
 }
-.shelf .spine:hover, .shelf .spine:focus-visible { transform: translateY(-12px); }
-.spine:focus-visible { outline-offset: -5px; outline-color: currentColor; }
+/* 위에서 보이는 종이 묶음과 그것을 감싼 앞뒤 표지 */
+.spine::before {
+  content: ""; position: absolute; inset: auto 0 calc(100% - 1px); height: 9px;
+  clip-path: polygon(0 100%, 2px 0, calc(100% - 2px) 0, 100% 100%);
+  background:
+    linear-gradient(90deg, var(--cloth) 4px, transparent 0 calc(100% - 4px), var(--cloth) 0),
+    linear-gradient(transparent 55%, rgb(29 39 37 / .3)),
+    repeating-linear-gradient(90deg, #f6f3ea 0 2px, #d3cebf 2px 3px);
+}
+.shelf .spine:hover, .shelf .spine:focus-visible { translate: 0 -12px; }
+.spine:focus-visible { outline-offset: -7px; outline-color: currentColor; }
 .spine.out { visibility: hidden; }
 .s-text { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; writing-mode: vertical-rl; text-align: start; }
 .s-text > * { max-height: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -155,18 +175,35 @@ dialog footer span { flex: 1; }
 }
 #reader::backdrop { background: rgb(223 228 226 / .9); }
 #tome { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform-style: preserve-3d; }
-.t-page, .t-cover, .t-front, .t-inside { position: absolute; inset: 0; }
+.t-back, .t-page, .t-cover, .t-front, .t-inside { position: absolute; inset: 0; }
 .t-page, .t-inside { overflow-y: auto; }
-.t-page { background: var(--paper); box-shadow: inset 1px 0 rgb(0 0 0 / .12), 0 24px 48px -16px rgb(29 39 37 / .4); }
+/* 뒤표지 판 위에 종이 묶음이 조금 작게 놓이고, 오른쪽과 아래로 낱장 끝이 보인다. */
+.t-back { background: var(--grain), var(--cloth); border-radius: 0 4px 4px 0; box-shadow: inset -1px -1px rgb(0 0 0 / .25), 0 26px 48px -14px rgb(29 39 37 / .5); }
+.t-page {
+  inset: 8px 18px 14px 0; border-radius: 0 2px 2px 0;
+  background: linear-gradient(90deg, rgb(29 39 37 / .3), rgb(29 39 37 / .1) 14px, rgb(29 39 37 / .03) 34px, transparent 60px), #fdfcf8;
+  box-shadow: 1px 1px #cbc6b8, 3px 2px #faf8f1, 4px 3px #cbc6b8, 6px 4px #faf8f1, 7px 5px #cbc6b8, 9px 6px #faf8f1, 10px 7px #bdb8a9, 13px 9px 4px rgb(0 0 0 / .3);
+}
 .t-cover { transform-origin: 0 0; transform-style: preserve-3d; }
-.t-front, .t-inside { display: flex; flex-direction: column; padding: 36px; backface-visibility: hidden; background: var(--cloth); color: var(--foil); }
+.t-front, .t-inside { display: flex; flex-direction: column; padding: 40px 36px; backface-visibility: hidden; background: var(--grain), var(--cloth); color: var(--foil); }
+/* 앞표지: 책등 쪽에 접히는 홈이 있고 판 가장자리가 빛을 받는다. */
+.t-front {
+  padding-left: 58px; border-radius: 0 4px 4px 0; box-shadow: inset -1px -1px rgb(0 0 0 / .25), inset 0 1px rgb(255 255 255 / .3);
+  background: linear-gradient(90deg, rgb(0 0 0 / .16), transparent 10px, transparent 20px, rgb(0 0 0 / .22) 25px, rgb(255 255 255 / .22) 30px, transparent 36px), var(--grain), var(--cloth);
+}
 .t-front b { font: 600 52px/1.15 var(--display); letter-spacing: -.045em; }
 .t-front b.long { font-size: 32px; line-height: 1.35; }
 .t-front span { margin-top: 14px; font: 500 20px/1.5 var(--display); }
 .t-front small { margin-top: auto; font-size: 14px; }
-.t-inside { transform: rotateY(180deg); box-shadow: 0 24px 48px -16px rgb(29 39 37 / .4); }
+/* 앞표지 안쪽: 판 가장자리를 남기고 면지를 붙인 자국 */
+.t-inside {
+  transform: rotateY(180deg); border-radius: 4px 0 0 4px;
+  background: linear-gradient(270deg, rgb(0 0 0 / .34), rgb(0 0 0 / .1) 12px, transparent 44px), var(--grain), var(--cloth);
+  box-shadow: inset 0 0 0 8px rgb(0 0 0 / .07), inset 1px 1px rgb(255 255 255 / .3), 0 26px 48px -14px rgb(29 39 37 / .5);
+}
 .t-spine { position: absolute; top: 0; right: 100%; transform-origin: 100% 0; transform: rotateY(-90deg); }
-.t-spine .spine { position: absolute; right: 0; top: 0; transform-origin: 100% 0; transition: none; }
+.t-spine .spine::before { content: none; }
+.t-spine .spine { rotate: none; position: absolute; right: 0; top: 0; transform-origin: 100% 0; transition: none; }
 
 #reader h2 { padding: 0; font: 600 52px/1.15 var(--display); letter-spacing: -.045em; }
 #reader h2.long { font-size: 32px; line-height: 1.35; }
@@ -178,6 +215,8 @@ dialog footer span { flex: 1; }
 #reader :focus-visible { outline-color: currentColor; }
 #reader .acts .go:focus-visible { outline-color: var(--foil); }
 .peek { position: relative; display: block; overflow: hidden; aspect-ratio: 16 / 10; background: var(--wall); }
+/* 사진이 실린 면도 가운데로 갈수록 말려 들어간다. */
+.peek::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .45), rgb(0 0 0 / .14) 14px, transparent 54px); }
 .peek iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; border: 0; transform-origin: 0 0; pointer-events: none; }
 .t-page dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 24px; margin: 0; padding: 28px 36px; font-size: 15px; }
 .t-page dt { color: var(--muted); }
