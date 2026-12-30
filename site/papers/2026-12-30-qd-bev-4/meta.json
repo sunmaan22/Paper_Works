@@ -1,0 +1,14 @@
+{
+ "title": "QD-BEV · 스승과 두 시점을 겹쳐 배우는 4비트 인식",
+ "authors": "Yifan Zhang, Zhen Dong 외 (Nanjing University, UC Berkeley, Peking University 등)",
+ "venue": "ICCV 2023",
+ "year": "2023",
+ "link": "https://arxiv.org/abs/2308.10515",
+ "note": "카메라 여섯 대로 주변을 위에서 본 지도처럼 파악하는 자율주행 인식 모델을 4비트로 줄이는 방법입니다. 네 부분을 차례로 줄이고, 카메라 화면과 조감도 양쪽에서 원래 모델을 따라 배우게 해 크기를 8분의 1로 줄이면서 정확도를 지킵니다.",
+ "added": "2026-12-30",
+ "tags": [
+  "양자화",
+  "자율주행",
+  "카메라"
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "title": "GPTQ · 자른 만큼 다음 돌이 메우는 4비트 압축",
+ "authors": "Elias Frantar, Saleh Ashkboos 외 (IST Austria, ETH Zurich)",
+ "venue": "arXiv 2210.17323",
+ "year": "2022",
+ "link": "https://arxiv.org/abs/2210.17323",
+ "note": "거대 언어 모델의 가중치를 3~4비트로 줄이는 방법입니다. 가중치 하나를 반올림할 때 생긴 오차를 아직 남은 가중치들이 나눠 메워, 다시 훈련하지 않고도 1750억 개짜리 모델을 GPU 하나로 약 4시간 만에 압축합니다.",
+ "added": "2026-12-30",
+ "tags": [
+  "양자화",
+  "4비트",
+  "훈련 후 양자화"
+ ]
+}

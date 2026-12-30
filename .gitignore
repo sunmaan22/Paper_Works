@@ -1,0 +1,7 @@
+# 사이트와 실행 파일만 올린다. 원고, 양식, 휴지통, 디자인 백업은 내 컴퓨터에만 둔다.
+/*
+!/.gitignore
+!/site/
+!/server.py
+!/start.bat
+__pycache__/
