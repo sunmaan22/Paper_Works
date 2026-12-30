@@ -1,0 +1,14 @@
+{
+ "title": "LiDAR-PTQ · 먼 물체를 자르지 않는 8비트 눈금",
+ "authors": "Sifan Zhou, Liang Li 외 (Southeast University, Meituan 등)",
+ "venue": "ICLR 2024",
+ "year": "2024",
+ "link": "https://arxiv.org/abs/2401.15865",
+ "note": "LiDAR로 주변 물체를 찾는 모델을 다시 훈련하지 않고 8비트로 줄이는 방법입니다. 거의 비어 있는 점군에서 눈금 범위를 잘못 잡으면 먼 물체부터 놓친다는 점을 밝히고, 범위 탐색, 물체 중심의 오차, 반올림 조정으로 원래 정확도를 거의 되찾습니다.",
+ "added": "2026-12-30",
+ "tags": [
+  "양자화",
+  "자율주행",
+  "LiDAR"
+ ]
+}

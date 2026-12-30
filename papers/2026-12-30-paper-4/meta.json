@@ -1,0 +1,13 @@
+{
+ "title": "역전파 · 틀린 만큼 거꾸로 책임을 나누기",
+ "authors": "David E. Rumelhart, Geoffrey E. Hinton, Ronald J. Williams",
+ "venue": "Nature",
+ "year": "1986",
+ "link": "https://doi.org/10.1038/323533a0",
+ "note": "신경망이 틀린 답을 냈을 때 어느 연결을 얼마나 고쳐야 하는지 알아내는 방법입니다. 출력의 오차를 거꾸로 전달하며 연결마다 몫을 계산해, 정답을 직접 알려 줄 수 없는 중간층도 스스로 쓸모 있는 특징을 배우게 합니다.",
+ "added": "2026-12-30",
+ "tags": [
+  "딥러닝 기초",
+  "학습"
+ ]
+}

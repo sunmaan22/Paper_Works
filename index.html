@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>논문 노트</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%23c03a22' d='M2 2h4v12H2z'/><path fill='%2312614a' d='M6 4h4v10H6z'/><path fill='%232846a8' d='M10 1h4v13h-4z'/></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/hahmlet@5.3.0/index.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1><a href="./">논문 노트</a></h1>
+  <input id="search" type="search" placeholder="제목, 저자, 본문 검색" aria-label="논문 검색" autocomplete="off">
+  <button id="view" type="button" hidden></button>
+  <button id="add" class="primary" hidden>HTML 올리기</button>
+  <input id="files" type="file" accept=".html,.htm" multiple hidden>
+</header>
+
+<div id="feature" aria-hidden="true" hidden></div>
+<main id="shelves" hidden></main>
+<p id="motion" hidden>기기 설정에 따라 책 넘기는 동작이 꺼져 있습니다. <button type="button">동작 켜기</button></p>
+
+<div class="layout" id="listview" hidden>
+  <nav id="tags" aria-label="태그"></nav>
+  <main>
+    <p id="count" role="status"></p>
+    <div id="list"></div>
+  </main>
+</div>
+
+<div id="drop" hidden><p>여기에 놓으면 등록 화면이 열립니다</p></div>
+
+<dialog id="reader" aria-labelledby="reader-title">
+  <div id="tome">
+    <div class="t-spine"></div>
+    <div class="t-page"></div>
+    <div class="t-cover"><div class="t-front"></div><div class="t-inside"></div></div>
+  </div>
+</dialog>
+
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <form id="form" novalidate>
+    <h2 id="dialog-title"></h2>
+    <div id="entries"></div>
+    <p id="error" role="alert"></p>
+    <footer>
+      <button type="button" id="delete" class="danger">삭제</button>
+      <span></span>
+      <button type="button" id="cancel">취소</button>
+      <button type="submit" id="save" class="primary">저장</button>
+    </footer>
+  </form>
+</dialog>
+</body>
+</html>
